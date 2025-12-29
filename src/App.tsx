@@ -8,7 +8,7 @@ import Index from "./pages/Index";
 
 const queryClient = new QueryClient();
 
-// Create the router using react-router-dom instead
+// Create the router
 const router = createBrowserRouter([
   {
     path: "/",
