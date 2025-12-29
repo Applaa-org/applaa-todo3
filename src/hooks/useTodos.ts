@@ -26,7 +26,9 @@ export function useTodos() {
     
     try {
       const newTodo = createTodo(title);
-      setTodos(prev => [newTodo, ...prev]);
+      if (newTodo) {
+        setTodos(prev => [newTodo, ...prev]);
+      }
     } catch (error) {
       console.error('Error adding todo:', error);
       throw error;

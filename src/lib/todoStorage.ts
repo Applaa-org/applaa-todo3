@@ -1,4 +1,5 @@
 import { encryptData, decryptData } from './encryption';
+import { validateTodoTitle } from './sanitization';
 
 export interface Todo {
   id: string;
@@ -16,7 +17,19 @@ export const getTodos = (): Todo[] => {
     if (!stored) return [];
     
     const decrypted = decryptData(stored);
-    return Array.isArray(decrypted) ? decrypted : [];
+    if (!Array.isArray(decrypted)) return [];
+    
+    // Validate and sanitize all loaded todos
+    return decrypted.map(todo => {
+      if (typeof todo === 'object' && todo !== null) {
+        const validation = validateTodoTitle(todo.title || '');
+        return {
+          ...todo,
+          title: validation.sanitized || 'Untitled Todo'
+        };
+      }
+      return null;
+    }).filter(Boolean) as Todo[];
   } catch (error) {
     console.error('Error loading todos:', error);
     return [];
@@ -32,10 +45,18 @@ export const saveTodos = (todos: Todo[]): void => {
   }
 };
 
-export const createTodo = (title: string): Todo => {
+export const createTodo = (title: string): Todo | null => {
+  // Validate and sanitize input before creating
+  const validation = validateTodoTitle(title);
+  
+  if (!validation.valid) {
+    console.warn('Invalid todo title provided:', title);
+    return null;
+  }
+  
   const newTodo: Todo = {
     id: Date.now().toString(),
-    title: title.trim(),
+    title: validation.sanitized,
     completed: false,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -48,6 +69,16 @@ export const createTodo = (title: string): Todo => {
 };
 
 export const updateTodo = (id: string, updates: Partial<Todo>): Todo | null => {
+  // If updating title, validate and sanitize it
+  if (updates.title !== undefined) {
+    const validation = validateTodoTitle(updates.title);
+    if (!validation.valid) {
+      console.warn('Invalid todo title provided for update:', updates.title);
+      return null;
+    }
+    updates.title = validation.sanitized;
+  }
+  
   const todos = getTodos();
   const index = todos.findIndex(todo => todo.id === id);
   

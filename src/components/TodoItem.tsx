@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Trash2, Edit2, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { validateTodoTitle } from '@/lib/sanitization';
 
 interface TodoItemProps {
   todo: Todo;
@@ -18,10 +19,18 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
   const [editTitle, setEditTitle] = useState(todo.title);
 
   const handleEdit = () => {
-    if (editTitle.trim() && editTitle !== todo.title) {
-      onEdit(todo.id, editTitle);
+    const validation = validateTodoTitle(editTitle);
+    if (validation.valid && editTitle !== todo.title) {
+      onEdit(todo.id, validation.sanitized);
+      setIsEditing(false);
+    } else if (!validation.valid) {
+      // Reset to original title if validation fails
+      setEditTitle(todo.title);
+      setIsEditing(false);
+    } else {
+      // No change, just exit edit mode
+      setIsEditing(false);
     }
-    setIsEditing(false);
   };
 
   const handleCancel = () => {
@@ -31,6 +40,7 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
+      e.preventDefault();
       handleEdit();
     } else if (e.key === 'Escape') {
       handleCancel();
@@ -55,6 +65,7 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
             onChange={(e) => setEditTitle(e.target.value)}
             onKeyDown={handleKeyDown}
             className="flex-1"
+            maxLength={200}
             autoFocus
           />
           <Button
@@ -77,9 +88,10 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
       ) : (
         <>
           <span className={cn(
-            "flex-1 text-foreground",
+            "flex-1 text-foreground break-words",
             todo.completed ? "line-through text-muted-foreground" : ""
           )}>
+            {/* React automatically escapes this content, preventing XSS */}
             {todo.title}
           </span>
           
