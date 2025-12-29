@@ -4,6 +4,7 @@ import { TodoItem } from '@/components/TodoItem';
 import { TodoStats } from '@/components/TodoStats';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export function TodoList() {
   const {
@@ -16,6 +17,20 @@ export function TodoList() {
     removeTodo,
     toggleComplete,
   } = useTodos();
+
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  if (!isClient) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

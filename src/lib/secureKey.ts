@@ -56,3 +56,11 @@ export function clearSecureKey(): void {
     console.warn('Could not clear secure key');
   }
 }
+
+// Get a user-specific identifier for key derivation
+export function getUserId(): string {
+  // Combine secure key with additional browser info for key derivation
+  const secureKey = getOrCreateSecureKey();
+  const fingerprint = getBrowserFingerprint();
+  return secureKey + fingerprint;
+}

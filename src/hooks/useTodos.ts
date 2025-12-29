@@ -9,10 +9,10 @@ export function useTodos() {
     loadTodos();
   }, []);
 
-  const loadTodos = useCallback(() => {
+  const loadTodos = useCallback(async () => {
     try {
       setLoading(true);
-      const storedTodos = getTodos();
+      const storedTodos = await getTodos();
       setTodos(storedTodos);
     } catch (error) {
       console.error('Error loading todos:', error);
@@ -25,7 +25,7 @@ export function useTodos() {
     if (!title.trim()) return;
     
     try {
-      const newTodo = createTodo(title);
+      const newTodo = await createTodo(title);
       if (newTodo) {
         setTodos(prev => [newTodo, ...prev]);
       }
@@ -39,7 +39,7 @@ export function useTodos() {
     if (!title.trim()) return;
     
     try {
-      const updated = updateTodo(id, { title: title.trim() });
+      const updated = await updateTodo(id, { title: title.trim() });
       if (updated) {
         setTodos(prev => prev.map(todo => todo.id === id ? updated : todo));
       }
@@ -51,7 +51,7 @@ export function useTodos() {
 
   const removeTodo = useCallback(async (id: string) => {
     try {
-      const success = deleteTodo(id);
+      const success = await deleteTodo(id);
       if (success) {
         setTodos(prev => prev.filter(todo => todo.id !== id));
       }
@@ -63,7 +63,7 @@ export function useTodos() {
 
   const toggleComplete = useCallback(async (id: string) => {
     try {
-      const updated = toggleTodo(id);
+      const updated = await toggleTodo(id);
       if (updated) {
         setTodos(prev => prev.map(todo => todo.id === id ? updated : todo));
       }

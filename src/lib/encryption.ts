@@ -1,47 +1,41 @@
-import { getOrCreateSecureKey } from './secureKey';
+import { secureEncrypt, secureDecrypt, isCryptoAvailable } from './secureEncryption';
+import { getUserId } from './secureKey';
+import { encryptData as legacyEncrypt, decryptData as legacyDecrypt } from './legacyEncryption';
 
-// Use dynamic key generation instead of hardcoded key
-function xorEncrypt(text: string, key: string): string {
-  let result = '';
-  for (let i = 0; i < text.length; i++) {
-    result += String.fromCharCode(
-      text.charCodeAt(i) ^ key.charCodeAt(i % key.length)
-    );
-  }
-  return btoa(result); // Base64 encode to make it storage-safe
-}
-
-function xorDecrypt(encryptedText: string, key: string): string {
+// Main encryption function with automatic fallback
+export async function encryptData(data: any): Promise<string> {
   try {
-    const decoded = atob(encryptedText); // Base64 decode
-    let result = '';
-    for (let i = 0; i < decoded.length; i++) {
-      result += String.fromCharCode(
-        decoded.charCodeAt(i) ^ key.charCodeAt(i % key.length)
-      );
+    if (isCryptoAvailable()) {
+      const userId = getUserId();
+      return await secureEncrypt(data, userId);
+    } else {
+      console.warn('Web Crypto API not available, using legacy encryption');
+      return legacyEncrypt(data);
     }
-    return result;
   } catch (error) {
-    console.error('Decryption failed:', error);
-    return '';
+    console.error('Encryption failed, falling back to legacy:', error);
+    return legacyEncrypt(data);
   }
 }
 
-export function encryptData(data: any): string {
-  const encryptionKey = getOrCreateSecureKey();
-  const jsonString = JSON.stringify(data);
-  return xorEncrypt(jsonString, encryptionKey);
-}
-
-export function decryptData(encryptedData: string): any {
+// Main decryption function with automatic fallback
+export async function decryptData(encryptedData: string): Promise<any> {
   if (!encryptedData) return null;
   
   try {
-    const encryptionKey = getOrCreateSecureKey();
-    const decrypted = xorDecrypt(encryptedData, encryptionKey);
-    return JSON.parse(decrypted);
+    // Try to detect if this is secure encrypted data (JSON format)
+    const parsed = JSON.parse(encryptedData);
+    if (parsed.iv && parsed.data) {
+      // This is secure encrypted data
+      if (isCryptoAvailable()) {
+        const userId = getUserId();
+        return await secureDecrypt(encryptedData, userId);
+      }
+    }
   } catch (error) {
-    console.error('Failed to decrypt data:', error);
-    return null;
+    // Not JSON format, likely legacy encrypted
   }
+  
+  // Fall back to legacy decryption
+  return legacyDecrypt(encryptedData);
 }

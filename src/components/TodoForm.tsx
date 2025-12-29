@@ -10,15 +10,23 @@ interface TodoFormProps {
 
 export function TodoForm({ onSubmit }: TodoFormProps) {
   const [title, setTitle] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || isSubmitting) return;
     
     const validation = validateTodoTitle(title);
     if (validation.valid) {
-      onSubmit(validation.sanitized);
-      setTitle('');
+      setIsSubmitting(true);
+      try {
+        await onSubmit(validation.sanitized);
+        setTitle('');
+      } catch (error) {
+        console.error('Failed to add todo:', error);
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -39,8 +47,9 @@ export function TodoForm({ onSubmit }: TodoFormProps) {
         placeholder="Add a new todo..."
         className="flex-1"
         maxLength={200}
+        disabled={isSubmitting}
       />
-      <Button type="submit" disabled={!title.trim()}>
+      <Button type="submit" disabled={!title.trim() || isSubmitting}>
         <Plus className="h-4 w-4 mr-2" />
         Add
       </Button>

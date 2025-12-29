@@ -17,12 +17,22 @@ interface TodoItemProps {
 export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(todo.title);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleEdit = () => {
+  const handleEdit = async () => {
     const validation = validateTodoTitle(editTitle);
     if (validation.valid && editTitle !== todo.title) {
-      onEdit(todo.id, validation.sanitized);
-      setIsEditing(false);
+      setIsSubmitting(true);
+      try {
+        await onEdit(todo.id, validation.sanitized);
+        setIsEditing(false);
+      } catch (error) {
+        console.error('Failed to edit todo:', error);
+        setEditTitle(todo.title); // Reset on error
+        setIsEditing(false);
+      } finally {
+        setIsSubmitting(false);
+      }
     } else if (!validation.valid) {
       // Reset to original title if validation fails
       setEditTitle(todo.title);
@@ -56,6 +66,7 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
         checked={todo.completed}
         onCheckedChange={() => onToggle(todo.id)}
         className="flex-shrink-0"
+        disabled={isSubmitting}
       />
       
       {isEditing ? (
@@ -67,12 +78,14 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
             className="flex-1"
             maxLength={200}
             autoFocus
+            disabled={isSubmitting}
           />
           <Button
             size="icon"
             variant="ghost"
             onClick={handleEdit}
             className="h-8 w-8"
+            disabled={isSubmitting}
           >
             <Check className="h-4 w-4" />
           </Button>
@@ -81,6 +94,7 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
             variant="ghost"
             onClick={handleCancel}
             className="h-8 w-8"
+            disabled={isSubmitting}
           >
             <X className="h-4 w-4" />
           </Button>
@@ -101,6 +115,7 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
               variant="ghost"
               onClick={() => setIsEditing(true)}
               className="h-8 w-8"
+              disabled={isSubmitting}
             >
               <Edit2 className="h-4 w-4" />
             </Button>
@@ -109,6 +124,7 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
               variant="ghost"
               onClick={() => onDelete(todo.id)}
               className="h-8 w-8 text-destructive hover:text-destructive"
+              disabled={isSubmitting}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

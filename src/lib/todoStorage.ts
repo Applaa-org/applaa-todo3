@@ -9,14 +9,14 @@ export interface Todo {
   updatedAt: string;
 }
 
-const STORAGE_KEY = 'todos_encrypted_secure';
+const STORAGE_KEY = 'todos_encrypted_secure_v2';
 
-export const getTodos = (): Todo[] => {
+export const getTodos = async (): Promise<Todo[]> => {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return [];
     
-    const decrypted = decryptData(stored);
+    const decrypted = await decryptData(stored);
     if (!Array.isArray(decrypted)) return [];
     
     // Validate and sanitize all loaded todos
@@ -36,16 +36,16 @@ export const getTodos = (): Todo[] => {
   }
 };
 
-export const saveTodos = (todos: Todo[]): void => {
+export const saveTodos = async (todos: Todo[]): Promise<void> => {
   try {
-    const encrypted = encryptData(todos);
+    const encrypted = await encryptData(todos);
     localStorage.setItem(STORAGE_KEY, encrypted);
   } catch (error) {
     console.error('Error saving todos:', error);
   }
 };
 
-export const createTodo = (title: string): Todo | null => {
+export const createTodo = async (title: string): Promise<Todo | null> => {
   // Validate and sanitize input before creating
   const validation = validateTodoTitle(title);
   
@@ -62,13 +62,13 @@ export const createTodo = (title: string): Todo | null => {
     updatedAt: new Date().toISOString(),
   };
   
-  const todos = getTodos();
+  const todos = await getTodos();
   todos.unshift(newTodo);
-  saveTodos(todos);
+  await saveTodos(todos);
   return newTodo;
 };
 
-export const updateTodo = (id: string, updates: Partial<Todo>): Todo | null => {
+export const updateTodo = async (id: string, updates: Partial<Todo>): Promise<Todo | null> => {
   // If updating title, validate and sanitize it
   if (updates.title !== undefined) {
     const validation = validateTodoTitle(updates.title);
@@ -79,7 +79,7 @@ export const updateTodo = (id: string, updates: Partial<Todo>): Todo | null => {
     updates.title = validation.sanitized;
   }
   
-  const todos = getTodos();
+  const todos = await getTodos();
   const index = todos.findIndex(todo => todo.id === id);
   
   if (index === -1) return null;
@@ -90,22 +90,22 @@ export const updateTodo = (id: string, updates: Partial<Todo>): Todo | null => {
     updatedAt: new Date().toISOString(),
   };
   
-  saveTodos(todos);
+  await saveTodos(todos);
   return todos[index];
 };
 
-export const deleteTodo = (id: string): boolean => {
-  const todos = getTodos();
+export const deleteTodo = async (id: string): Promise<boolean> => {
+  const todos = await getTodos();
   const filteredTodos = todos.filter(todo => todo.id !== id);
   
   if (filteredTodos.length === todos.length) return false;
   
-  saveTodos(filteredTodos);
+  await saveTodos(filteredTodos);
   return true;
 };
 
-export const toggleTodo = (id: string): Todo | null => {
-  const todos = getTodos();
+export const toggleTodo = async (id: string): Promise<Todo | null> => {
+  const todos = await getTodos();
   const todo = todos.find(todo => todo.id === id);
   
   if (!todo) return null;
