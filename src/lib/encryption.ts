@@ -1,8 +1,6 @@
-// Simple XOR encryption for local storage data
-// This provides basic obfuscation - not suitable for highly sensitive data
+import { getOrCreateSecureKey } from './secureKey';
 
-const ENCRYPTION_KEY = 'todo-app-encryption-key-2024';
-
+// Use dynamic key generation instead of hardcoded key
 function xorEncrypt(text: string, key: string): string {
   let result = '';
   for (let i = 0; i < text.length; i++) {
@@ -30,15 +28,17 @@ function xorDecrypt(encryptedText: string, key: string): string {
 }
 
 export function encryptData(data: any): string {
+  const encryptionKey = getOrCreateSecureKey();
   const jsonString = JSON.stringify(data);
-  return xorEncrypt(jsonString, ENCRYPTION_KEY);
+  return xorEncrypt(jsonString, encryptionKey);
 }
 
 export function decryptData(encryptedData: string): any {
   if (!encryptedData) return null;
   
   try {
-    const decrypted = xorDecrypt(encryptedData, ENCRYPTION_KEY);
+    const encryptionKey = getOrCreateSecureKey();
+    const decrypted = xorDecrypt(encryptedData, encryptionKey);
     return JSON.parse(decrypted);
   } catch (error) {
     console.error('Failed to decrypt data:', error);

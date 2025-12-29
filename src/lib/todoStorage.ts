@@ -8,7 +8,7 @@ export interface Todo {
   updatedAt: string;
 }
 
-const STORAGE_KEY = 'todos_encrypted';
+const STORAGE_KEY = 'todos_encrypted_secure';
 
 export const getTodos = (): Todo[] => {
   try {
