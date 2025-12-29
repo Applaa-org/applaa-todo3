@@ -1,3 +1,5 @@
+import { encryptData, decryptData } from './encryption';
+
 export interface Todo {
   id: string;
   title: string;
@@ -6,12 +8,15 @@ export interface Todo {
   updatedAt: string;
 }
 
-const STORAGE_KEY = 'todos';
+const STORAGE_KEY = 'todos_encrypted';
 
 export const getTodos = (): Todo[] => {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
+    if (!stored) return [];
+    
+    const decrypted = decryptData(stored);
+    return Array.isArray(decrypted) ? decrypted : [];
   } catch (error) {
     console.error('Error loading todos:', error);
     return [];
@@ -20,7 +25,8 @@ export const getTodos = (): Todo[] => {
 
 export const saveTodos = (todos: Todo[]): void => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    const encrypted = encryptData(todos);
+    localStorage.setItem(STORAGE_KEY, encrypted);
   } catch (error) {
     console.error('Error saving todos:', error);
   }
