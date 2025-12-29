@@ -1,5 +1,5 @@
 declare module 'react-router-dom' {
-  import { ComponentType } from 'react';
+  import { ComponentType, ReactNode } from 'react';
   
   export interface Location {
     pathname: string;
@@ -10,4 +10,13 @@ declare module 'react-router-dom' {
   }
 
   export function useLocation(): Location;
+  
+  export interface RouteObject {
+    path?: string;
+    element?: ReactNode;
+    children?: RouteObject[];
+  }
+  
+  export function createBrowserRouter(routes: RouteObject[]): any;
+  export const RouterProvider: ComponentType<{ router: any }>;
 }
