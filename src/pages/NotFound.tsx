@@ -1,15 +1,14 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { useState, useEffect } from 'react';
 
 const NotFound = () => {
-  const location = useLocation();
+  const [pathname, setPathname] = useState(window.location.pathname);
 
   useEffect(() => {
     console.error(
       "404 Error: User attempted to access non-existent route:",
-      location.pathname,
+      pathname,
     );
-  }, [location.pathname]);
+  }, [pathname]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
